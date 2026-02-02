@@ -1,0 +1,139 @@
+-- [[ BANANA CLICKER: MOBILE ULTRA-OPTIMIZED ]]
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local VirtualInput = game:GetService("VirtualInputManager")
+local UserInputService = game:GetService("UserInputService")
+
+-- Limpieza preventiva para evitar crashes en Delta
+if game:GetService("CoreGui"):FindFirstChild("BananaMobile") then
+    game:GetService("CoreGui").BananaMobile:Destroy()
+end
+
+local ScreenGui = Instance.new("ScreenGui", game:GetService("CoreGui"))
+ScreenGui.Name = "BananaMobile"
+ScreenGui.ResetOnSpawn = false
+
+-- [[ VARIABLES GLOBALES ]]
+_G.AutoClick = false
+_G.CPS = 5000
+local Points = {}
+
+-- [[ ARRASTRE OPTIMIZADO PARA PANTALLAS TÁCTILES ]]
+local function MakeDraggable(obj)
+    local dragging, dragStart, startPos
+    obj.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            dragging = true
+            dragStart = input.Position
+            startPos = obj.Position
+        end
+    end)
+    UserInputService.InputChanged:Connect(function(input)
+        if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+            local delta = input.Position - dragStart
+            obj.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+        end
+    end)
+    UserInputService.InputEnded:Connect(function() dragging = false end)
+end
+
+-- [[ CREADOR DE BOLITAS (DISEÑO MÓVIL) ]]
+local function CreatePoint(id)
+    local p = Instance.new("Frame", ScreenGui)
+    p.Size = UDim2.new(0, 50, 0, 50) -- Más grande para dedos
+    p.Position = UDim2.new(0.5, -25, 0.5, -25 + (id * 55))
+    p.BackgroundColor3 = Color3.fromRGB(255, 225, 53)
+    p.BackgroundTransparency = 0.4
+    p.ZIndex = 2000
+    p.Active = true
+    Instance.new("UICorner", p).CornerRadius = UDim.new(1, 0)
+    
+    local dot = Instance.new("Frame", p)
+    dot.Size = UDim2.new(0, 10, 0, 10)
+    dot.Position = UDim2.new(0.5, -5, 0.5, -5)
+    dot.BackgroundColor3 = Color3.new(1, 0, 0)
+    Instance.new("UICorner", dot)
+    
+    local label = Instance.new("TextLabel", p)
+    label.Size = UDim2.new(1,0,1,0); label.Text = tostring(id)
+    label.TextColor3 = Color3.new(1,1,1); label.BackgroundTransparency = 1
+    label.Font = Enum.Font.GothamBold; label.TextSize = 14
+    
+    MakeDraggable(p)
+    table.insert(Points, p)
+end
+
+-- Iniciamos con 1 para no saturar, el usuario añade más
+CreatePoint(1)
+
+-- [[ INTERFAZ MOBILE ]]
+local Main = Instance.new("Frame", ScreenGui)
+Main.Size = UDim2.new(0, 200, 0, 180)
+Main.Position = UDim2.new(0.5, -100, 0.15, 0)
+Main.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+Instance.new("UICorner", Main)
+local Stroke = Instance.new("UIStroke", Main)
+Stroke.Color = Color3.fromRGB(255, 225, 53)
+Stroke.Thickness = 2
+
+local Layout = Instance.new("UIListLayout", Main); Layout.HorizontalAlignment = Enum.HorizontalAlignment.Center; Layout.Padding = UDim.new(0, 8)
+
+local Title = Instance.new("TextLabel", Main)
+Title.Size = UDim2.new(1, 0, 0, 35); Title.Text = "BANANA MOBILE"; Title.TextColor3 = Color3.fromRGB(255, 225, 53)
+Title.Font = Enum.Font.GothamBold; Title.BackgroundTransparency = 1
+
+local FarmBtn = Instance.new("TextButton", Main)
+FarmBtn.Size = UDim2.new(0.9, 0, 0, 40); FarmBtn.Text = "OFF"
+FarmBtn.BackgroundColor3 = Color3.fromRGB(255, 225, 53); FarmBtn.Font = Enum.Font.GothamBold
+Instance.new("UICorner", FarmBtn)
+
+local AddBtn = Instance.new("TextButton", Main)
+AddBtn.Size = UDim2.new(0.9, 0, 0, 30); AddBtn.Text = "+ BOLITA"
+AddBtn.BackgroundColor3 = Color3.fromRGB(40, 40, 40); AddBtn.TextColor3 = Color3.new(1,1,1)
+Instance.new("UICorner", AddBtn)
+
+local CPSInput = Instance.new("TextBox", Main)
+CPSInput.Size = UDim2.new(0.8, 0, 0, 30); CPSInput.Text = "5000"
+CPSInput.BackgroundColor3 = Color3.fromRGB(30, 30, 30); CPSInput.TextColor3 = Color3.new(1, 1, 1)
+Instance.new("UICorner", CPSInput)
+
+local Tog = Instance.new("TextButton", ScreenGui)
+Tog.Size = UDim2.new(0, 55, 0, 55); Tog.Position = UDim2.new(0, 10, 0.5, -27)
+Tog.Text = "🍌"; Tog.TextSize = 30; Tog.BackgroundColor3 = Color3.fromRGB(255, 225, 53)
+Instance.new("UICorner", Tog).CornerRadius = UDim.new(1, 0)
+MakeDraggable(Tog)
+
+-- [[ LÓGICA ]]
+AddBtn.MouseButton1Click:Connect(function() if #Points < 5 then CreatePoint(#Points + 1) end end)
+CPSInput.FocusLost:Connect(function() _G.CPS = tonumber(CPSInput.Text) or 5000 end)
+
+FarmBtn.MouseButton1Click:Connect(function()
+    _G.AutoClick = not _G.AutoClick
+    FarmBtn.Text = _G.AutoClick and "ON" or "OFF"
+    FarmBtn.BackgroundColor3 = _G.AutoClick and Color3.fromRGB(100, 255, 100) or Color3.fromRGB(255, 225, 53)
+    for _, p in pairs(Points) do p.Visible = not _G.AutoClick end
+end)
+
+Tog.MouseButton1Click:Connect(function() Main.Visible = not Main.Visible end)
+
+-- [[ MOTOR DE CLIC MOBILE (RÁFAGA SIN CALENTAMIENTO) ]]
+task.spawn(function()
+    while true do
+        if _G.AutoClick then
+            local burst = math.ceil(_G.CPS / 60)
+            for _, p in pairs(Points) do
+                local x = p.AbsolutePosition.X + (p.AbsoluteSize.X / 2)
+                local y = p.AbsolutePosition.Y + (p.AbsoluteSize.Y / 2) + 36
+                
+                -- Usamos un solo hilo por frame para no saturar el procesador del celular
+                for i = 1, burst do
+                    VirtualInput:SendMouseButtonEvent(x, y, 0, true, game, 0)
+                    VirtualInput:SendMouseButtonEvent(x, y, 0, false, game, 0)
+                end
+            end
+            RunService.Heartbeat:Wait() -- Sincronización estable
+        else
+            task.wait(0.3)
+        end
+    end
+end)
